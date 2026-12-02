@@ -12,6 +12,8 @@ description: Nintendo Switch / Switch 2 三区（港/日/巴）中文折扣看�
 ## 文件结构
 
 - `SKILL.md` —— 本文件：看板的完整做法（数据管线 + 数据模型 + 界面 + 日报）。
+- `scripts/refresh.py` —— 可运行的数据刷新脚本（Python 3.9+，只用标准库），跑一次重新生成 `data/board-snapshot.json`。
+- `index.html` —— 独立静态页面（无后端），加载 `data/board-snapshot.json` 渲染；已开 GitHub Pages，见 README。
 - `data/board-snapshot.json` —— 当前全量数据快照（导出时间见文件内 `meta.exported_at`），可直接渲染；移植时跑一次刷新即得最新数据。
 
 ## 数据模型
@@ -115,7 +117,7 @@ https://api.ec.nintendo.com/v1/price?country={HK|JP|BR}&ids={nsuid1,nsuid2,...}&
 
 ## 移植说明（给别的 AI）
 
-1. 把本文件夹（`SKILL.md` + `data/board-snapshot.json`）交给对方 AI。
-2. 对方按本 skill 重建抓取器 + 前端：先用快照数据把界面跑起来（封面按 `eshop_url` 的 `og:image` 重新下载），再按第 1–9 节实现刷新管线，跑一次刷新即得最新数据。
+1. 把本文件夹交给对方 AI（`SKILL.md` + `scripts/refresh.py` + `index.html` + `data/board-snapshot.json`）。
+2. 对方可以直接跑 `scripts/refresh.py` 重新生成快照、用 `index.html` 打开看板；也可以按本 skill 重建抓取器 + 前端：先用快照数据把界面跑起来（封面按 `eshop_url` 的 `og:image` 重新下载），再按第 1–9 节实现刷新管线，跑一次刷新即得最新数据。
 3. 日报与重点关注清单是可选配套逻辑，按需实现。
 4. 限制同样适用：只走任天堂官方渠道核价与核中文，不登录、不下单；MC 分数人工核对、不编造。

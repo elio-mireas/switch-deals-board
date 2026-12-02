@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Switch 游戏折扣</title>
+<style>
+  :root {
+    --bg: #0c0c0e;
+    --surface: #16161a;
+    --surface-2: #1e1e24;
+    --text: #f5f5f2;
+    --muted: #9a9aa2;
+    --accent: #e60012;
+    --accent-ink: #ffffff;
+    --gold: #ffd60a;
+    --gold-ink: #231f00;
+    --mc: #ffd60a;
+    --border: #2a2a31;
+    --chip: #26262c;
+    --cart: #17171b;
+    --cart-s2: #e60012;
+    --cart-s2-deep: #b3000e;
+    --shadow: rgba(0, 0, 0, 0.45);
+    --rb-1: #ff3b30;
+    --rb-2: #ff9500;
+    --rb-3: #ffd60a;
+    --rb-4: #34c759;
+    --rb-5: #0a84ff;
+    --rb-6: #bf5af2;
+    --ph-1: #7a1f2b;
+    --ph-2: #123f3c;
+    --ph-3: #4a3200;
+    --ph-4: #1d2f52;
+    --ph-5: #2e4030;
+    --radius: 18px;
+    --font: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  a { color: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .page {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 14px 48px;
+  }
+
+  /* ---------- 顶部 ---------- */
+  .top { padding: 22px 2px 6px; }
+
+  .top h1 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.25;
+    letter-spacing: 1px;
+  }
+
+  .top h1 .dot { color: var(--accent); }
+
+  .top .meta {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ---------- 筛选区 ---------- */
+  .filters {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .tabs:first-child { margin-top: 0; }
+
+  .tab {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--chip);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .tab .count {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .tab.on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  .tab.on .count { color: var(--bg); }
+
+  .shown {
+    margin: 10px 2px 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* ---------- 卡片列表 ---------- */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin-top: 18px;
+  }
+
+  .cart-wrap {
+    position: relative;
+    border-radius: calc(var(--radius) + 4px);
+  }
+
+  /* 旋转彩虹跑马灯圈：只在 <¥100 且无 MC 黄框时出现 */
+  .cart-wrap.ring { padding: 4px; overflow: hidden; }
+
+  .cart-wrap.ring::before {
+    content: "";
+    position: absolute;
+    top: -60%;
+    left: -60%;
+    width: 220%;
+    height: 220%;
+    background: conic-gradient(var(--rb-1), var(--rb-2), var(--rb-3), var(--rb-4), var(--rb-5), var(--rb-6), var(--rb-1));
+    animation: ring-spin 4s linear infinite;
+  }
+
+  @keyframes ring-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .cart {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--cart);
+    box-shadow: 0 6px 18px var(--shadow);
+    text-decoration: none;
+  }
+
+  .cart.is-s2 { background: var(--cart-s2); }
+
+  /* MC > 60：黄色高亮边框（与彩虹圈互斥，黄框优先） */
+  .cart.has-mc { border: 3px solid var(--mc); }
+
+  /* ---------- 封面 ---------- */
+  .cover {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--surface-2);
+  }
+
+  .cover-ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .cover-ph.ph-1 { background: var(--ph-1); }
+  .cover-ph.ph-2 { background: var(--ph-2); }
+  .cover-ph.ph-3 { background: var(--ph-3); }
+  .cover-ph.ph-4 { background: var(--ph-4); }
+  .cover-ph.ph-5 { background: var(--ph-5); }
+
+  .cover-ph-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text);
+    opacity: 0.75;
+  }
+
+  .cover-ph-title {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .cover-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ---------- 惊爆价星爆 ---------- */
+  .burst {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    z-index: 3;
+    width: 98px;
+    height: 98px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--gold);
+    color: var(--gold-ink);
+    clip-path: polygon(50% 0%, 61% 12%, 75% 6%, 78% 20%, 93% 16%, 92% 31%, 100% 43%, 90% 53%, 96% 68%, 83% 73%, 84% 88%, 70% 88%, 64% 100%, 53% 90%, 41% 99%, 34% 86%, 20% 91%, 19% 76%, 5% 73%, 10% 59%, 0% 48%, 9% 37%, 4% 23%, 18% 23%, 19% 8%, 33% 13%, 39% 0%);
+    filter: drop-shadow(0 3px 6px var(--shadow));
+  }
+
+  .burst-tag { font-size: 12px; font-weight: 800; line-height: 1.2; }
+  .burst-price { font-size: 15px; font-weight: 800; line-height: 1.3; }
+  .burst-off { font-size: 11px; font-weight: 700; line-height: 1.2; }
+
+  /* ---------- 卡带主体 ---------- */
+  .cart-body { padding: 14px 16px 16px; }
+
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .title {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  .mc-note {
+    flex: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mc);
+  }
+
+  .sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .chip {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--chip);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .cart.is-s2 .chip { background: var(--cart-s2-deep); }
+
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .price {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--accent-ink);
+  }
+
+  .cart:not(.is-s2) .price { color: var(--accent); }
+
+  .regular {
+    color: var(--muted);
+    font-size: 14px;
+    text-decoration: line-through;
+  }
+
+  .off {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .local {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* ---------- 状态与页脚 ---------- */
+  .empty, .error {
+    margin: 28px 4px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 15px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .error { border-color: var(--accent); }
+
+  .foot {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  .to-top {
+    position: fixed;
+    right: 16px;
+    bottom: 20px;
+    z-index: 30;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px var(--shadow);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .cart-wrap.ring::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Switch 游戏折扣<span class="dot">.</span></h1>
+    <p class="meta" id="meta">正在加载数据…</p>
+  </header>
+
+  <div class="filters" id="filters">
+    <div class="tabs" id="regionTabs"></div>
+    <div class="tabs" id="sortTabs"></div>
+    <div class="tabs" id="priceTabs"></div>
+    <p class="shown" id="shown"></p>
+  </div>
+
+  <main class="list" id="list" aria-live="polite"></main>
+
+  <p class="empty" id="empty" hidden>没有符合条件的游戏，换个筛选试试。</p>
+  <p class="error" id="error" hidden>数据加载失败，请检查网络后刷新页面重试。</p>
+
+  <noscript><p class="error">需要开启 JavaScript 才能查看折扣。</p></noscript>
+
+  <footer class="foot">
+    人民币价按数据导出当日汇率换算，仅供参考；实际付款按商店结算。<br>
+    数据来源：任天堂官方商店（港区 / 日区 / 巴西区）。
+  </footer>
+</div>
+
+<button class="to-top" id="toTop" type="button" hidden>回到顶部</button>
+
+<script>
+(function () {
+  var state = { region: 'ALL', sort: 'hot', price: 'ALL' };
+  var allRows = [];
+  var meta = {};
+
+  var listEl = document.getElementById('list');
+  var metaEl = document.getElementById('meta');
+  var shownEl = document.getElementById('shown');
+  var emptyEl = document.getElementById('empty');
+  var errorEl = document.getElementById('error');
+  var regionTabs = document.getElementById('regionTabs');
+  var sortTabs = document.getElementById('sortTabs');
+  var priceTabs = document.getElementById('priceTabs');
+  var toTopBtn = document.getElementById('toTop');
+
+  var REGION_LABELS = { ALL: '全部', HK: '港区', JP: '日区', BR: '巴西区' };
+  var REGION_KEYS = ['ALL', 'HK', 'JP', 'BR'];
+  var SORTS = [
+    { key: 'hot', label: '热度' },
+    { key: 'price', label: '价格' },
+    { key: 'discount', label: '折扣力度' }
+  ];
+  var PRICE_STOPS = [
+    { key: 'ALL', label: '全部' },
+    { key: '50', label: '≤¥50', max: 50 },
+    { key: '100', label: '≤¥100', max: 100 },
+    { key: '150', label: '≤¥150', max: 150 },
+    { key: '200', label: '≤¥200', max: 200 },
+    { key: '200p', label: '¥200+', min: 200 }
+  ];
+
+  function priceOf(row) {
+    return typeof row.price_cny === 'number' ? row.price_cny : Infinity;
+  }
+
+  function rankOf(row) {
+    return typeof row.popularity_rank === 'number' ? row.popularity_rank : Infinity;
+  }
+
+  function isBargain(row) { return priceOf(row) < 100; }
+
+  function hasMc(row) { return typeof row.mc === 'number' && row.mc > 60; }
+
+  function displayName(row) { return row.title_zh || row.title || '未知游戏'; }
+
+  function fmt(n) { return '¥' + Number(n).toFixed(2); }
+
+  function hashHue(title) {
+    var h = 0;
+    for (var i = 0; i < title.length; i++) { h = (h * 31 + title.charCodeAt(i)) % 997; }
+    return (h % 5) + 1;
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text != null) { n.textContent = text; }
+    return n;
+  }
+
+  function buildCard(row) {
+    var bargain = isBargain(row);
+    var mc = hasMc(row);
+    var wrap = el('div', 'cart-wrap' + (bargain && !mc ? ' ring' : ''));
+
+    var link = document.createElement('a');
+    link.className = 'cart' + (row.is_switch2 ? ' is-s2' : '') + (mc ? ' has-mc' : '');
+    link.href = row.eshop_url || '#';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.setAttribute('aria-label', displayName(row));
+
+    var cover = el('div', 'cover');
+    var ph = el('div', 'cover-ph ph-' + hashHue(displayName(row)));
+    ph.appendChild(el('div', 'cover-ph-tag', row.is_switch2 ? 'Nintendo Switch 2' : 'Nintendo Switch'));
+    ph.appendChild(el('div', 'cover-ph-title', displayName(row)));
+    cover.appendChild(ph);
+    if (row.cover_url) {
+      var img = document.createElement('img');
+      img.className = 'cover-img';
+      img.src = row.cover_url;
+      img.alt = displayName(row);
+      img.loading = 'lazy';
+      img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
+      cover.appendChild(img);
+    }
+    link.appendChild(cover);
+
+    if (bargain) {
+      var burst = el('div', 'burst');
+      burst.appendChild(el('div', 'burst-tag', '惊爆价'));
+      burst.appendChild(el('div', 'burst-price', fmt(row.price_cny)));
+      burst.appendChild(el('div', 'burst-off', '-' + (row.discount_pct || 0) + '%'));
+      link.appendChild(burst);
+    }
+
+    var body = el('div', 'cart-body');
+    var titleRow = el('div', 'title-row');
+    titleRow.appendChild(el('h2', 'title', displayName(row)));
+    if (mc) { titleRow.appendChild(el('span', 'mc-note', 'MC ' + row.mc)); }
+    body.appendChild(titleRow);
+    if (row.title_zh && row.title && row.title_zh !== row.title) {
+      body.appendChild(el('p', 'sub', row.title));
+    }
+
+    var chips = el('div', 'chips');
+    chips.appendChild(el('span', 'chip', REGION_LABELS[row.region] || row.region));
+    if (row.chinese_support) { chips.appendChild(el('span', 'chip', row.chinese_support)); }
+    if (row.is_switch2) { chips.appendChild(el('span', 'chip chip-s2', 'Switch 2')); }
+    body.appendChild(chips);
+
+    var priceRow = el('div', 'price-row');
+    priceRow.appendChild(el('span', 'price', fmt(row.price_cny)));
+    if (typeof row.regular_cny === 'number') {
+      priceRow.appendChild(el('span', 'regular', fmt(row.regular_cny)));
+    }
+    priceRow.appendChild(el('span', 'off', '-' + (row.discount_pct || 0) + '%'));
+    body.appendChild(priceRow);
+
+    if (row.discount_local != null) {
+      var local = (row.currency || '') + ' ' + row.discount_local;
+      if (row.regular_local != null) { local += ' · 原价 ' + (row.currency || '') + ' ' + row.regular_local; }
+      body.appendChild(el('p', 'local', local));
+    }
+
+    link.appendChild(body);
+    wrap.appendChild(link);
+    return wrap;
+  }
+
+  function filteredRows() {
+    var priceStop = null;
+    for (var i = 0; i < PRICE_STOPS.length; i++) {
+      if (PRICE_STOPS[i].key === state.price) { priceStop = PRICE_STOPS[i]; }
+    }
+    var rows = allRows.filter(function (row) {
+      if (state.region !== 'ALL' && row.region !== state.region) { return false; }
+      var p = priceOf(row);
+      if (priceStop && priceStop.max != null && p > priceStop.max) { return false; }
+      if (priceStop && priceStop.min != null && p <= priceStop.min) { return false; }
+      return true;
+    });
+    if (state.sort === 'price') {
+      rows.sort(function (a, b) { return priceOf(a) - priceOf(b); });
+    } else if (state.sort === 'discount') {
+      rows.sort(function (a, b) { return (b.discount_pct || 0) - (a.discount_pct || 0); });
+    } else {
+      rows.sort(function (a, b) { return rankOf(a) - rankOf(b); });
+    }
+    return rows;
+  }
+
+  function render() {
+    var rows = filteredRows();
+    listEl.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    rows.forEach(function (row) { frag.appendChild(buildCard(row)); });
+    listEl.appendChild(frag);
+    emptyEl.hidden = rows.length !== 0;
+    shownEl.textContent = '当前显示 ' + rows.length + ' 款 / 共 ' + allRows.length + ' 款';
+  }
+
+  function setActive(container, key) {
+    var btns = container.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-key') === key) { btns[i].classList.add('on'); }
+      else { btns[i].classList.remove('on'); }
+    }
+  }
+
+  function makeTab(container, key, label, count, onClick) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tab';
+    btn.setAttribute('data-key', key);
+    btn.textContent = label;
+    if (count != null) {
+      var span = document.createElement('span');
+      span.className = 'count';
+      span.textContent = count;
+      btn.appendChild(span);
+    }
+    btn.addEventListener('click', onClick);
+    container.appendChild(btn);
+    return btn;
+  }
+
+  function renderTabs() {
+    var counts = { ALL: allRows.length, HK: 0, JP: 0, BR: 0 };
+    allRows.forEach(function (row) {
+      if (counts[row.region] != null) { counts[row.region] += 1; }
+    });
+    regionTabs.innerHTML = '';
+    sortTabs.innerHTML = '';
+    priceTabs.innerHTML = '';
+    REGION_KEYS.forEach(function (key) {
+      makeTab(regionTabs, key, REGION_LABELS[key], counts[key], function () {
+        state.region = key;
+        setActive(regionTabs, key);
+        render();
+      });
+    });
+    SORTS.forEach(function (s) {
+      makeTab(sortTabs, s.key, s.label, null, function () {
+        state.sort = s.key;
+        setActive(sortTabs, s.key);
+        render();
+      });
+    });
+    PRICE_STOPS.forEach(function (s) {
+      makeTab(priceTabs, s.key, s.label, null, function () {
+        state.price = s.key;
+        setActive(priceTabs, s.key);
+        render();
+      });
+    });
+    setActive(regionTabs, state.region);
+    setActive(sortTabs, state.sort);
+    setActive(priceTabs, state.price);
+  }
+
+  function init(data) {
+    meta = data.meta || {};
+    allRows = Array.isArray(data.rows) ? data.rows : [];
+    var date = (meta.exported_at || '').slice(0, 10);
+    metaEl.textContent = '数据更新 ' + (date || '未知') + ' · 共 ' + allRows.length + ' 款';
+    renderTabs();
+    render();
+  }
+
+  function showError() {
+    errorEl.hidden = false;
+    metaEl.textContent = '数据加载失败';
+  }
+
+  window.addEventListener('scroll', function () {
+    toTopBtn.hidden = !(window.scrollY > 320);
+  });
+
+  toTopBtn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  fetch('./data/board-snapshot.json')
+    .then(function (resp) {
+      if (!resp.ok) { throw new Error('http ' + resp.status); }
+      return resp.json();
+    })
+    .then(init)
+    .catch(showError);
+})();
+</script>
+</body>
+</html>
